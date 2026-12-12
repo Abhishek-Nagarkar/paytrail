@@ -1,5 +1,7 @@
 package com.paytrail.backend.user;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -27,5 +29,10 @@ public class JwtService {
                 .signWith(secretKey)
                 .compact();
         return token;
+    }
+
+    public Long parseUserId(String token) {
+        Jws<Claims> jws = Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(token);
+        return Long.valueOf(jws.getPayload().getSubject());
     }
 }
