@@ -5,6 +5,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 public class UserService {
@@ -12,9 +13,11 @@ public class UserService {
 
     private final UserRepository repository;
     private final PasswordEncoder encoder = new BCryptPasswordEncoder();
+    private final JwtService jwtService;
 
-    public UserService(UserRepository repository) {
+    public UserService(UserRepository repository, JwtService jwtService) {
         this.repository = repository;
+        this.jwtService = jwtService;
     }
 
     public UserResponse signup(SignupRequest request) {
@@ -29,5 +32,23 @@ public class UserService {
         User user = new User(request.name(), email, hash);
         User saved = repository.save(user);
         return UserResponse.from(saved);
+    }
+
+    public LoginResponse login(LoginRequest request){
+        // check if email present
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        User user = repository.findByEmail(email).orElseThrow(InvalidCredentialsException::new);
+
+        // check password
+        if(!encoder.matches(request.password(), user.getPasswordHash())){
+            throw new InvalidCredentialsException();
+        }
+        String token = jwtService.createToken(user.getId());
+        return new LoginResponse(token);
+    }
+
+    public UserResponse getById(Long id){
+        User user = repository.findById(id).orElseThrow(InvalidCredentialsException::new);
+        return UserResponse.from(user);
     }
 }
