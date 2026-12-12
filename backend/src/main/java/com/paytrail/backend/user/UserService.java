@@ -46,4 +46,9 @@ public class UserService {
         String token = jwtService.createToken(user.getId());
         return new LoginResponse(token);
     }
+
+    public UserResponse getById(Long id){
+        User user = repository.findById(id).orElseThrow(InvalidCredentialsException::new);
+        return UserResponse.from(user);
+    }
 }
